@@ -7,10 +7,8 @@ import type { Mutation } from "../game/weather";
 import { useGame } from "../game/state";
 import { useSocial } from "../game/social";
 import {
-  BAG_MAX_LEVEL,
   BAG_STACK_LIMIT,
   backpackSlots,
-  backpackUpgradeCost,
   bagUsedSlots,
 } from "../game/backpack";
 import { BagIcon, CloseIcon, CoinIcon, CropIcon, EquipmentIcon, FishIcon, HarvestIcon, ItemIcon, SeedIcon } from "./icons";
@@ -69,8 +67,6 @@ export function BackpackPanel({ onClose }: { onClose: () => void }) {
   const selectedBait = useGame((s) => s.selectedBait);
   const selectedPlot = useGame((s) => s.selectedPlot);
   const plots = useGame((s) => s.plots);
-  const level = useGame((s) => s.backpackLevel);
-  const upgradeBackpack = useGame((s) => s.upgradeBackpack);
   const equipFishingRod = useGame((s) => s.equipFishingRod);
   const unequipFishingRod = useGame((s) => s.unequipFishingRod);
   const selectBait = useGame((s) => s.selectBait);
@@ -92,8 +88,7 @@ export function BackpackPanel({ onClose }: { onClose: () => void }) {
     };
   }, []);
 
-  const slots = backpackSlots(level);
-  const upgradeCost = backpackUpgradeCost(level);
+  const slots = backpackSlots();
   const seedUsed = bagUsedSlots(seeds);
   const gearUsed = ownedRods.length;
   const itemUsed = bagUsedSlots(items);
@@ -180,12 +175,11 @@ export function BackpackPanel({ onClose }: { onClose: () => void }) {
     return [...baitStacks, ...crops];
   }, [tab, seeds, harvest, fishCaught, items, materials, ownedRods, fishingRod, selectedBait]);
 
-  const pageCount = Math.max(1, Math.ceil(Math.max(slots, entries.length) / pageSize));
+  const pageCount = Math.max(1, Math.ceil(entries.length / pageSize));
   const safePage = Math.min(page, pageCount - 1);
   const start = safePage * pageSize;
   const pageEntries = entries.slice(start, start + pageSize);
-  const slotsOnPage = Math.min(pageSize, Math.max(0, Math.max(slots, entries.length) - start));
-  const emptyCount = Math.max(0, slotsOnPage - pageEntries.length);
+  const emptyCount = Math.max(0, pageSize - pageEntries.length);
   const used = tab === "seed" ? seedUsed : tab === "gear" ? gearUsed : tab === "item" ? itemUsed : tab === "material" ? materialUsed : tab === "fish" ? fishUsed : 0;
   const over = used > slots;
 
@@ -206,7 +200,6 @@ export function BackpackPanel({ onClose }: { onClose: () => void }) {
       <div className="modal bag-modal" onClick={(event) => event.stopPropagation()}>
         <div className="modal-head bag-head">
           <h2>背包</h2>
-          <span className="bag-level">Lv{level}</span>
           <button className="icon-btn ghost bag-close" onClick={onClose} aria-label="关闭背包">
             <CloseIcon />
           </button>
@@ -237,7 +230,7 @@ export function BackpackPanel({ onClose }: { onClose: () => void }) {
 
         {visit && <p className="bag-visit-note">串门中：这里只显示你自己的背包；协作采到的作物、野菜和鱼会进入{visit.ownerName}的仓库。</p>}
 
-        {over && <p className="bag-over">当前分类已有 {used} 格，超出容量。先升级背包，或卖出/消耗一部分。</p>}
+        {over && <p className="bag-over">当前分类已有 {used} 格，超出容量。先卖出或消耗一部分。</p>}
 
         {tab === "gear" && <p className="bag-hint">点击鱼竿装备，再点「装备中」的鱼竿即可卸下；装备后右下角大按钮才会变成钓鱼。</p>}
         {tab === "item" && <p className="bag-hint">点击加速卡：优先用在已选中的地块，没有选中就催熟最早种下的那一块。</p>}
@@ -308,21 +301,9 @@ export function BackpackPanel({ onClose }: { onClose: () => void }) {
 
         <div className="bag-upgrade">
           <div>
-            <strong>{upgradeCost === null ? `背包已满级 Lv${BAG_MAX_LEVEL}` : `升级背包至 Lv${level + 1}`}</strong>
-            <small>
-              {upgradeCost === null
-                ? `每类 ${slots} 格`
-                : `每类 ${backpackSlots(level + 1)} 格（+10）· 需要 ${upgradeCost} 金币`}
-            </small>
+            <strong>每类 {slots.toLocaleString("zh-CN")} 格</strong>
+            <small>装备 / 道具 / 种子 / 杂物 / 鱼篓 各自独立计格，同类单格最多叠 {BAG_STACK_LIMIT}</small>
           </div>
-          <button
-            type="button"
-            className="btn primary bag-upgrade-btn"
-            disabled={upgradeCost === null || coins < upgradeCost}
-            onClick={upgradeBackpack}
-          >
-            {upgradeCost === null ? "已满级" : coins < upgradeCost ? `还差 ${upgradeCost - coins}` : `升级 · ${upgradeCost}`}
-          </button>
         </div>
 
         <div className="bag-wallet">

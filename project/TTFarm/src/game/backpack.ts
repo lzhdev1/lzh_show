@@ -1,10 +1,8 @@
-/** 背包每类的基础格数、升级步长与叠加上限。 */
-export const BAG_BASE_SLOTS = 30;
-export const BAG_SLOT_STEP = 10;
-export const BAG_MAX_LEVEL = 15;
+/** 背包每类的固定格数：装备 / 道具 / 种子 / 杂物 / 鱼篓各自独立计格。 */
+export const BAG_SLOT_CAP = 5000;
 export const BAG_STACK_LIMIT = 999;
-/** 升级价：按当前等级线性递增，1→2 级 120 金币。 */
-export const BAG_UPGRADE_UNIT = 120;
+/** 旧存档里的背包等级字段，仅用于兼容读取，已不再影响容量。 */
+export const BAG_MAX_LEVEL = 15;
 
 export function normalizeBackpackLevel(value: unknown): number {
   const n = typeof value === "number" ? value : Number(value);
@@ -12,15 +10,9 @@ export function normalizeBackpackLevel(value: unknown): number {
   return Math.min(BAG_MAX_LEVEL, Math.max(1, Math.round(n)));
 }
 
-/** 每个分类的格数：Lv1 30 格，每升一级 +10，Lv15 为 170 格。 */
-export function backpackSlots(level: unknown): number {
-  return BAG_BASE_SLOTS + (normalizeBackpackLevel(level) - 1) * BAG_SLOT_STEP;
-}
-
-/** 当前等级升下一级的金币价；满级返回 null。 */
-export function backpackUpgradeCost(level: unknown): number | null {
-  const current = normalizeBackpackLevel(level);
-  return current >= BAG_MAX_LEVEL ? null : current * BAG_UPGRADE_UNIT;
+/** 每个分类的格数：固定 5000 格，与等级无关。 */
+export function backpackSlots(_level?: unknown): number {
+  return BAG_SLOT_CAP;
 }
 
 /** 单个物品堆叠到 999 后要占新格。 */

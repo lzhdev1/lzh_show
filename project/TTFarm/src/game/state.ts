@@ -26,7 +26,7 @@ import { normalizeForage, advanceForage as stepForage, type ForageState } from "
 import { createForageActions, type ForageActions } from "./forageActions";
 import { meatLots, normalizeMeat } from "./market";
 import { CAR_MODELS, CAR_PAINTS, newPlate, normalizeGarage, type CarModelId, type GarageState } from "./garage";
-import { backpackSlots, backpackUpgradeCost, bagAddCheck, bagAddSlotCost, bagUsedSlots, normalizeBackpackLevel, BAG_MAX_LEVEL } from "./backpack";
+import { backpackSlots, bagAddCheck, bagAddSlotCost, bagUsedSlots, normalizeBackpackLevel } from "./backpack";
 import { remainingMs } from "./growth";
 import { emitSfx } from "./sfx";
 import {
@@ -167,7 +167,7 @@ interface GameActions extends RanchActions, ForageActions {
   /** 在星野汽车购车；成功扣金币并写入车库 */
   buyCar: (model: CarModelId, color: number) => boolean;
   setActiveCar: (id: string | null) => void;
-  /** 背包升一级：四类各 +10 格，最高 15 级 */
+  /** 背包容量已固定为每类 5000 格，这里保留一个空实现兼容旧调用 */
   upgradeBackpack: () => void;
   expand: () => void;
   /** 一次扩建 count 块地（金币不够或没有空地时返回失败原因） */
@@ -331,7 +331,7 @@ export const useGame = create<GameStore>()(
         }
         const room = bagAddCheck(get().seeds, crop, count, get().backpackLevel);
         if (!room.ok) {
-          get().notify(`种子背包已满（${room.used}/${room.slots} 格），先升级背包`, "warn");
+          get().notify(`种子背包已满（${room.used}/${room.slots} 格），先种掉或卖掉一些`, "warn");
           return;
         }
         set((s) => ({
@@ -433,7 +433,7 @@ export const useGame = create<GameStore>()(
         const used = bagUsedSlots(get().harvest) + bagUsedSlots(get().materials);
         const extra = bagAddSlotCost(get().harvest, key, yieldCount);
         if (used + extra > slots) {
-          get().notify(`杂物背包已满（${used}/${slots} 格），先升级背包或卖掉一批`, "warn");
+          get().notify(`杂物背包已满（${used}/${slots} 格），先卖掉一批`, "warn");
           return;
         }
         // 变异收成有 30% 概率带回一颗同变异的种子，商店不卖这种种子
@@ -564,19 +564,7 @@ export const useGame = create<GameStore>()(
       },
 
       upgradeBackpack: () => {
-        const level = normalizeBackpackLevel(get().backpackLevel);
-        const cost = backpackUpgradeCost(level);
-        if (cost === null) {
-          get().notify(`背包已经是 ${BAG_MAX_LEVEL} 级，无法再升级`, "warn");
-          return;
-        }
-        if (get().coins < cost) {
-          get().notify(`升级背包还差 ${cost - get().coins} 金币`, "warn");
-          return;
-        }
-        const next = level + 1;
-        set((s) => ({ coins: s.coins - cost, backpackLevel: next }));
-        get().notify(`背包升至 Lv${next}，每类 ${backpackSlots(next)} 格`);
+        get().notify(`背包每类固定 ${backpackSlots()} 格，不需要再升级`, "ok");
       },
 
       expand: () => {
@@ -666,7 +654,7 @@ export const useGame = create<GameStore>()(
         const used = bagUsedSlots(s.items);
         const extra = bagAddSlotCost(s.items, card.id, count);
         if (used + extra > slots) {
-          s.notify(`道具背包已满（${used}/${slots} 格），先升级背包`, "warn");
+          s.notify(`道具背包已满（${used}/${slots} 格），先用掉一些加速卡`, "warn");
           return false;
         }
         set({
@@ -691,7 +679,7 @@ export const useGame = create<GameStore>()(
         const used = bagUsedSlots(s.materials) + bagUsedSlots(s.harvest);
         const extra = bagAddSlotCost(s.materials, bait.id, count);
         if (used + extra > slots) {
-          s.notify(`杂物背包已满（${used}/${slots} 格），先升级背包或卖点菜`, "warn");
+          s.notify(`杂物背包已满（${used}/${slots} 格），先卖点菜腾一格`, "warn");
           return false;
         }
         set({
@@ -718,7 +706,7 @@ export const useGame = create<GameStore>()(
         }
         const slots = backpackSlots(s.backpackLevel);
         if (s.ownedRods.length + 1 > slots) {
-          s.notify(`装备背包已满（${s.ownedRods.length}/${slots} 格），先升级背包`, "warn");
+          s.notify(`装备背包已满（${s.ownedRods.length}/${slots} 格）`, "warn");
           return false;
         }
         if (s.coins < rod.price) {
@@ -788,7 +776,7 @@ export const useGame = create<GameStore>()(
         const s = get();
         const check = bagAddCheck(s.fishCaught, id, 1, s.backpackLevel);
         if (!check.ok) {
-          s.notify("鱼篓已满，先卖掉一部分鱼或升级背包", "warn");
+          s.notify("鱼篓已满，先卖掉一部分鱼", "warn");
           return false;
         }
         set({

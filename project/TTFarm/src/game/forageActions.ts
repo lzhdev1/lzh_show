@@ -44,13 +44,13 @@ export function createForageActions(set: (value: Partial<ForageData>) => void, g
       const mutatedSeedKey = patch.mutation ? seedKey(def.id, patch.mutation) : null;
       const harvestRoom = bagAddCheck(harvest, key, count, backpackLevel);
       if (!harvestRoom.ok) {
-        return notify(`杂物背包已满（${harvestRoom.used}/${harvestRoom.slots} 格），先升级背包或卖掉一批`, "warn");
+        return notify(`杂物背包已满（${harvestRoom.used}/${harvestRoom.slots} 格），先卖掉一批`, "warn");
       }
       if (seedDrop && !bagAddCheck(seeds, normalSeedKey, 1, backpackLevel).ok) {
-        return notify(`种子背包已满（${backpackLevel} 级），先升级背包`, "warn");
+        return notify("种子背包已满，先种掉或卖掉一些种子", "warn");
       }
       if (mutationSeedDrop && mutatedSeedKey && !bagAddCheck(seeds, mutatedSeedKey, 1, backpackLevel).ok) {
-        return notify(`种子背包已满（${backpackLevel} 级），先升级背包`, "warn");
+        return notify("种子背包已满，先种掉或卖掉一些种子", "warn");
       }
       const nextSeeds = { ...seeds };
       if (seedDrop) nextSeeds[normalSeedKey] = (nextSeeds[normalSeedKey] ?? 0) + 1;
