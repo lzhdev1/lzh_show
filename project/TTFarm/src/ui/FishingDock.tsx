@@ -72,6 +72,15 @@ export function FishingDock() {
   const bait = baitById(selectedBait);
   const baitCount = bait ? materials[bait.id] ?? 0 : 0;
   const [baitOpen, setBaitOpen] = useState(false);
+  const nearWarnAt = useFishing((s) => s.nearWarnAt);
+  const [warnBlocked, setWarnBlocked] = useState(false);
+  // 只有「点了钓鱼但还没靠河」才短暂提示，避免常驻文字挡住画面
+  useEffect(() => {
+    if (!nearWarnAt) return;
+    setWarnBlocked(true);
+    const timer = window.setTimeout(() => setWarnBlocked(false), 2600);
+    return () => window.clearTimeout(timer);
+  }, [nearWarnAt]);
 
   const selectBait = (id: string | null) => {
     if (hostFishing) {
@@ -95,11 +104,12 @@ export function FishingDock() {
   const biteLeft = phase === "bite" ? Math.max(0, 5 - (now - biteStart) / 1000) : 0;
   const reelLeft = phase === "reeling" ? Math.max(0, 30 - (now - reelAt) / 1000) : 0;
   const ball = phase === "reeling" ? ballPosition(now - reelAt, ballSpeed) : 0;
+  const warnNear = warnBlocked && !near && phase === "idle";
 
   return <>
     <div className={`fishing-dock${phase === "bite" ? " bite" : ""}${phase === "reeling" ? " reeling" : ""}`}>
-      {(phase === "waiting" || phase === "bite" || phase === "reeling" || !near) && <div className={`fishing-hint${phase === "bite" ? " urgent" : ""}`}>
-        {!near && phase === "idle" ? "靠近河岸才能下竿" : phase === "waiting" ? "浮漂在轻轻点动，等它真正沉下去" :
+      {(phase === "waiting" || phase === "bite" || phase === "reeling" || warnNear) && <div className={`fishing-hint${phase === "bite" ? " urgent" : ""}`}>
+        {warnNear ? "靠近河岸才能下竿" : phase === "waiting" ? "浮漂在轻轻点动，等它真正沉下去" :
           phase === "bite" ? `咬钩！${biteLeft.toFixed(1)} 秒内提竿` :
           phase === "reeling" ? `${reelLeft.toFixed(1)} 秒内把小球对准亮区` : ""}
       </div>}

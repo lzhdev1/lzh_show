@@ -43,6 +43,8 @@ interface FishingStore {
   baitId: string | null;
   /** 当前上鱼/脱钩的展示标签 */
   banner: string;
+  /** 最近一次「离河岸太远」被拦下的时刻；只有点了钓鱼才写入 */
+  nearWarnAt: number;
   cast: () => boolean;
   lift: () => void;
   closeResult: () => void;
@@ -125,6 +127,7 @@ export const useFishing = create<FishingStore>()((set, get) => ({
   castSeed: 0,
   baitId: null,
   banner: "",
+  nearWarnAt: 0,
 
   cast: () => {
     if (get().phase !== "idle" && get().phase !== "result") return false;
@@ -139,7 +142,8 @@ export const useFishing = create<FishingStore>()((set, get) => ({
       return false;
     }
     if (!site) {
-      notifyOnce("再靠近河岸一点，站在水边才好下竿", "warn");
+      // 不靠河时不再常驻提示，只在玩家真的点了钓鱼才弹一次，几秒后自己收起来
+      set({ nearWarnAt: performance.now() });
       return false;
     }
     const now = performance.now();
